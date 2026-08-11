@@ -1,18 +1,15 @@
-# app.py - Webhook Proxy for Render.com
 from flask import Flask, request, jsonify
 import requests
 import json
 import logging
 
 app = Flask(__name__)
-
-# Enable logging
 logging.basicConfig(level=logging.INFO)
 
 @app.route('/', methods=['POST'])
 def proxy():
     try:
-        # Get webhook URL and payload
+        # Get webhook URL and payload from the request
         webhook_url = request.form.get('webhook')
         payload = request.form.get('payload')
         
@@ -22,15 +19,14 @@ def proxy():
             webhook_url = data.get('webhook')
             payload = data.get('payload')
         
-        if not webhook_url or not payload:
-            return jsonify({
-                'success': False,
-                'error': 'Missing webhook URL or payload'
-            }), 400
+        # If no webhook URL provided, use the default one
+        if not webhook_url:
+            webhook_url = "https://discord.com/api/webhooks/1513256493397577758/gu6z-Ofzf-MKD76lDC0GFs-1kLUNANvnjjzH0Fn2H78Vcynx4Z4hcJmlWfIeKJzLb9Xj"
         
-        # Log the request
-        app.logger.info(f"Sending webhook to: {webhook_url[:50]}...")
-        app.logger.info(f"Payload size: {len(payload)} bytes")
+        if not payload:
+            return jsonify({'error': 'Missing payload'}), 400
+        
+        app.logger.info(f"Forwarding to webhook: {webhook_url[:50]}...")
         
         # Forward to Discord
         headers = {
@@ -47,7 +43,6 @@ def proxy():
         
         app.logger.info(f"Discord response: {response.status_code}")
         
-        # Return result
         return jsonify({
             'success': response.status_code >= 200 and response.status_code < 300,
             'code': response.status_code,
@@ -56,18 +51,11 @@ def proxy():
         
     except Exception as e:
         app.logger.error(f"Error: {str(e)}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/', methods=['GET'])
-def health_check():
-    return jsonify({
-        'status': 'online',
-        'service': 'Webhook Proxy',
-        'version': '1.0'
-    })
+def health():
+    return jsonify({'status': 'online', 'service': 'Webhook Proxy', 'version': '1.0'})
 
 @app.route('/test', methods=['GET'])
 def test():
@@ -77,8 +65,8 @@ def test():
         <body style="background:#0a0a0a;color:#fff;font-family:Arial;display:flex;align-items:center;justify-content:center;height:100vh;">
             <div style="text-align:center;">
                 <h1>✅ Webhook Proxy is Running!</h1>
-                <p style="color:#999;">POST webhook data to this endpoint to forward to Discord</p>
-                <p style="color:#666;font-size:12px;">Method: POST | Content-Type: application/json</p>
+                <p style="color:#999;">This proxy forwards webhooks to Discord</p>
+                <p style="color:#666;font-size:12px;">POST your webhook data here with 'webhook' and 'payload' fields</p>
             </div>
         </body>
     </html>
