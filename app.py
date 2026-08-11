@@ -9,26 +9,22 @@ logging.basicConfig(level=logging.INFO)
 @app.route('/', methods=['POST'])
 def proxy():
     try:
-        # Get webhook URL and payload from the request
-        webhook_url = request.form.get('webhook')
-        payload = request.form.get('payload')
+        data = request.get_json()
         
-        # Also support JSON body
-        if not webhook_url and request.is_json:
-            data = request.get_json()
-            webhook_url = data.get('webhook')
-            payload = data.get('payload')
+        if not data:
+            return jsonify({'error': 'No JSON data provided'}), 400
         
-        # If no webhook URL provided, use the default one
+        webhook_url = data.get('webhook')
+        payload = data.get('payload')
+        
         if not webhook_url:
-            webhook_url = "https://discord.com/api/webhooks/1513256493397577758/gu6z-Ofzf-MKD76lDC0GFs-1kLUNANvnjjzH0Fn2H78Vcynx4Z4hcJmlWfIeKJzLb9Xj"
+            return jsonify({'error': 'Missing webhook URL'}), 400
         
         if not payload:
             return jsonify({'error': 'Missing payload'}), 400
         
         app.logger.info(f"Forwarding to webhook: {webhook_url[:50]}...")
         
-        # Forward to Discord
         headers = {
             'Content-Type': 'application/json',
             'User-Agent': 'RenderProxy/1.0'
@@ -66,7 +62,6 @@ def test():
             <div style="text-align:center;">
                 <h1>✅ Webhook Proxy is Running!</h1>
                 <p style="color:#999;">This proxy forwards webhooks to Discord</p>
-                <p style="color:#666;font-size:12px;">POST your webhook data here with 'webhook' and 'payload' fields</p>
             </div>
         </body>
     </html>
